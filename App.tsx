@@ -1,5 +1,4 @@
-
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react'; // <--- PERUBAHAN 1
 import { FamilyTree } from './components/FamilyTree';
 import { PersonDetailModal } from './components/PersonDetailModal';
 import { AddPersonForm } from './components/AddPersonForm';
@@ -7,10 +6,37 @@ import { INITIAL_FAMILY_DATA } from './constants';
 import type { Person, NewPersonData } from './types';
 import { PlusIcon } from './components/icons';
 
+const APP_STORAGE_KEY = 'silsilah_keluarga_data'; // <--- PERUBAHAN 2
+
 export default function App(): React.ReactElement {
-  const [people, setPeople] = useState<Person[]>(INITIAL_FAMILY_DATA);
+  // v--- PERUBAHAN 3 ---v
+  const [people, setPeople] = useState<Person[]>(() => {
+    // Coba baca dari localStorage dulu
+    try {
+      const storedData = localStorage.getItem(APP_STORAGE_KEY);
+      if (storedData) {
+        return JSON.parse(storedData) as Person[];
+      }
+    } catch (error) {
+      console.error("Gagal memuat data dari localStorage:", error);
+    }
+    // Jika gagal atau tidak ada, gunakan data awal
+    return INITIAL_FAMILY_DATA;
+  });
+  // ^--- SAMPAI DI SINI ---^
+
   const [selectedPersonId, setSelectedPersonId] = useState<string | null>(null);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
+
+  // v--- PERUBAHAN 4 ---v
+  useEffect(() => {
+    try {
+      localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(people));
+    } catch (error) {
+      console.error("Gagal menyimpan data ke localStorage:", error);
+    }
+  }, [people]); // Efek ini akan berjalan setiap kali 'people' berubah
+  // ^--- SAMPAI DI SINI ---^
 
   const handleAddPerson = (data: NewPersonData) => {
     const newPerson: Person = {
